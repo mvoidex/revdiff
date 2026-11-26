@@ -49,7 +49,7 @@ func TestMakeNoVCSRenderer_NoOnly(t *testing.T) {
 	require.Error(t, err)
 	assert.Nil(t, renderer)
 	assert.Empty(t, workDir)
-	assert.Contains(t, err.Error(), "no git, mercurial, or jujutsu repository found")
+	assert.Contains(t, err.Error(), "no arc, git, mercurial, or jujutsu repository found")
 }
 
 func TestMakeGitRenderer_AllFiles(t *testing.T) {

@@ -18,6 +18,7 @@ type options struct {
 	} `positional-args:"yes"`
 
 	Staged                bool     `long:"staged" ini-name:"staged" env:"REVDIFF_STAGED" description:"show staged changes"`
+	StagedPaths           bool     `long:"staged-paths" no-ini:"true" description:"limit staged review to paths staged against HEAD"`
 	Untracked             bool     `long:"untracked" ini-name:"untracked" env:"REVDIFF_UNTRACKED" description:"show untracked files in the tree"`
 	TreeWidth             int      `long:"tree-width" ini-name:"tree-width" env:"REVDIFF_TREE_WIDTH" default:"2" description:"file tree panel width in units (1-10, default 2 of 10)"`
 	TabWidth              int      `long:"tab-width" ini-name:"tab-width" env:"REVDIFF_TAB_WIDTH" default:"4" description:"number of spaces per tab character"`
@@ -143,8 +144,8 @@ func parseArgs(args []string) (options, error) {
 		return options{}, fmt.Errorf("parse args: %w", err)
 	}
 
-	if opts.Staged && (opts.Refs.Against != "" || strings.Contains(opts.Refs.Base, "..")) {
-		return options{}, errors.New("--staged cannot be used with two-ref diff")
+	if err := validateStagedFlags(opts); err != nil {
+		return options{}, err
 	}
 
 	if opts.AllFiles {
@@ -188,6 +189,19 @@ func parseArgs(args []string) (options, error) {
 	opts.compareAbsNew = absNew
 
 	return opts, nil
+}
+
+func validateStagedFlags(opts options) error {
+	if opts.Staged && opts.twoRef() {
+		return errors.New("--staged cannot be used with two-ref diff")
+	}
+	if opts.StagedPaths && !opts.Staged {
+		return errors.New("--staged-paths requires --staged")
+	}
+	if opts.StagedPaths && len(opts.Only) > 0 {
+		return errors.New("--staged-paths cannot be used with --only")
+	}
+	return nil
 }
 
 // dumpConfig writes the current config with defaults to the given writer.

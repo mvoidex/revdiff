@@ -16,6 +16,7 @@ Built for a specific use case: reviewing code changes, plans, and documents with
 - Vertical scrollbar thumb: a thicker `┃` segment on pane right borders indicates the visible portion of long diffs, file trees, and markdown TOCs; thumb size and position track scroll progress automatically
 - Line numbers: side-by-side old/new line number gutter for diffs, single column for full-context files, toggle with `L`
 - Rename-aware diffs (git): a renamed file shows its origin in the diff-pane header as `old → new` and renders only the real line changes instead of a full delete-and-add
+- Yandex Arc support: detects mounted working copies with `arc info` before Git, and reviews working-tree, staged, and revision-range diffs. Run `revdiff HEAD` for tracked working-tree changes, `revdiff --staged` for the index, or `revdiff trunk...HEAD` for committed branch changes since the split.
 - Mercurial support: auto-detects hg repos, translates git-style refs (HEAD, HEAD~N) to Mercurial revsets
 - Jujutsu support: auto-detects jj repos (including colocated git+jj), translates git-style refs to jj revsets (`HEAD` → `@-`, `HEAD~N` → `@` plus N+1 dashes); `--all-files` supported
 - Blame gutter: shows author name and commit age per line, toggle with `B`
@@ -383,6 +384,7 @@ Positional arguments support several forms:
 |--------|-------------|---------|
 | `base` | Git ref to diff against | uncommitted changes |
 | `against` | Second git ref for two-ref diff | |
+| `--staged-paths` | Limit a `--staged` review against a base to paths currently staged against HEAD (Arc and Git) | `false` |
 | `--staged` | Show staged changes, env: `REVDIFF_STAGED` | `false` |
 | `--untracked` | Show untracked files in the tree, env: `REVDIFF_UNTRACKED` | `false` |
 | `--tree-width` | File tree panel width in units (1-10), env: `REVDIFF_TREE_WIDTH` | `2` |

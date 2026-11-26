@@ -28,7 +28,29 @@ func setupVCSRenderer(opts options) (vcsSetup, error) {
 	}
 	vcsType, vcsRoot := diff.DetectVCS(cwd)
 
+	if opts.StagedPaths && vcsType != diff.VCSArc && vcsType != diff.VCSGit {
+		return vcsSetup{}, errors.New("--staged-paths requires an Arc or Git working tree")
+	}
+	setup, err := newVCSRenderer(opts, vcsType, vcsRoot, cwd)
+	if err == nil && opts.StagedPaths {
+		setup.untrackedFn = nil
+		setup.untrackedRenamesFn = nil
+	}
+	return setup, err
+}
+
+func newVCSRenderer(opts options, vcsType diff.VCSType, vcsRoot, cwd string) (vcsSetup, error) {
 	switch vcsType {
+	case diff.VCSArc:
+		if opts.AllFiles {
+			return vcsSetup{}, errors.New("--all-files is not supported in Arc repositories")
+		}
+		a := diff.NewArc(vcsRoot)
+		var r ui.Renderer = a
+		if len(opts.Only) > 0 {
+			r = diff.NewFallbackRenderer(a, opts.Only, vcsRoot)
+		}
+		return vcsSetup{renderer: wrapFilters(r, opts), vcsType: diff.VCSArc, workDir: vcsRoot, untrackedFn: a.UntrackedFiles}, nil
 	case diff.VCSGit:
 		g := diff.NewGit(vcsRoot)
 		r, workDir, err := makeGitRenderer(g, opts, vcsRoot)
@@ -110,8 +132,11 @@ func makeJjRenderer(j *diff.Jj, opts options, repoRoot string) (ui.Renderer, str
 	return wrapFilters(r, opts), repoRoot, nil
 }
 
-// wrapFilters applies include/exclude filters to a renderer based on opts.
+// wrapFilters applies file-list filters, computing staged paths before path prefixes.
 func wrapFilters(r ui.Renderer, opts options) ui.Renderer {
+	if opts.StagedPaths {
+		r = stagedPathFilter{r}
+	}
 	if len(opts.Include) > 0 {
 		r = diff.NewIncludeFilter(r, opts.Include)
 	}
@@ -144,7 +169,7 @@ func filterUntracked(fn func() ([]string, error), include, exclude []string) fun
 // --exclude is a no-op here (FileReader only returns the --only files).
 func makeNoVCSRenderer(only []string, cwd string) (ui.Renderer, string, error) {
 	if len(only) == 0 {
-		return nil, "", errors.New("no git, mercurial, or jujutsu repository found (use --only to review standalone files)")
+		return nil, "", errors.New("no arc, git, mercurial, or jujutsu repository found (use --only to review standalone files)")
 	}
 	return diff.NewFileReader(only, cwd), cwd, nil
 }

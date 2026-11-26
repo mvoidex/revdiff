@@ -9,13 +9,14 @@ import (
 type VCSType string
 
 const (
+	VCSArc  VCSType = "arc"
 	VCSGit  VCSType = "git"
 	VCSHg   VCSType = "hg"
 	VCSJJ   VCSType = "jj"
 	VCSNone VCSType = ""
 )
 
-// DetectVCS walks up from startDir looking for .jj, .git, or .hg directories.
+// DetectVCS checks for an Arc mount first, then walks up looking for .jj, .git, or .hg.
 // returns the VCS type and repo root path. If no VCS is found, returns VCSNone and empty string.
 // precedence (checked in order at each directory): jj, git, hg. Jujutsu is commonly
 // colocated with a .git directory; in that case jj wins so operations target the jj
@@ -24,6 +25,10 @@ func DetectVCS(startDir string) (VCSType, string) {
 	dir, err := filepath.Abs(startDir)
 	if err != nil {
 		return VCSNone, ""
+	}
+
+	if root := arcRoot(dir); root != "" {
+		return VCSArc, root
 	}
 
 	for {
